@@ -1,0 +1,78 @@
+// Små hjelpefunksjoner for å vise personer og datoer.
+
+export const fullName = (p) => [p.first_name, p.middle_name, p.last_name].filter(Boolean).join(' ');
+
+export const initials = (p) =>
+  [p.first_name, p.last_name].filter(Boolean).map((n) => n[0]).join('').toUpperCase();
+
+// Datoer lagres som tekst i formatet ÅÅÅÅ-MM-DD, men vi godtar også bare
+// år ('1976') eller måned og år ('1976-08') når man ikke vet hele datoen.
+
+// Fra databasen til skjermen: "1976-08-29" -> "29.08.1976", "1976" -> "1976"
+export const formatDate = (d) => (d ? d.split('-').reverse().join('.') : '');
+
+// Fra skjemaet til databasen: "29.8.1976" -> "1976-08-29", "1976" -> "1976".
+// Gir null for tomt felt, og kaster en feil hvis datoen ikke gir mening.
+export const parseDate = (text) => {
+  const t = text.trim();
+  if (!t) return null;
+  const parts = t.split(/[.\/\-\s]+/);
+  if (parts.length > 3 || parts.some((x) => !/^\d+$/.test(x))) {
+    throw new Error(`Skjønner ikke datoen "${t}". Skriv f.eks. 29.08.1976 eller bare 1976.`);
+  }
+  const [year, month, day] = parts.reverse().map(Number);
+  if (year < 1 || year > 9999 || String(year).length !== 4) throw new Error(`Året i "${t}" må ha fire siffer.`);
+  if (month !== undefined && (month < 1 || month > 12)) throw new Error(`Måneden i "${t}" finnes ikke.`);
+  if (day !== undefined && (day < 1 || day > new Date(year, month, 0).getDate())) throw new Error(`Dagen i "${t}" finnes ikke.`);
+  const pad = (n) => String(n).padStart(2, '0');
+  return [year, month && pad(month), day && pad(day)].filter(Boolean).join('-');
+};
+
+export const yearOf = (d) => (d ? d.slice(0, 4) : '');
+
+// "1950 – 2010", "f. 1950" eller "" hvis vi ikke vet noe
+export const lifeSpan = (p) => {
+  const b = yearOf(p.birth_date);
+  const d = yearOf(p.death_date);
+  if (b && d) return `${b} – ${d}`;
+  if (b) return `f. ${b}`;
+  if (d) return `d. ${d}`;
+  return '';
+};
+
+// Alder i dag, eller alder da personen døde.
+// Hvis vi bare vet årstallet, blir det omtrentlig (kan bomme med ett år).
+export const age = (p) => {
+  if (!p.birth_date) return null;
+  const toDate = (d) => {
+    const [y, m = 1, day = 1] = d.split('-').map(Number);
+    return new Date(y, m - 1, day);
+  };
+  const birth = toDate(p.birth_date);
+  const end = p.death_date ? toDate(p.death_date) : new Date();
+  let a = end.getFullYear() - birth.getFullYear();
+  const hadBirthday =
+    end.getMonth() > birth.getMonth() ||
+    (end.getMonth() === birth.getMonth() && end.getDate() >= birth.getDate());
+  if (!hadBirthday) a--;
+  return a;
+};
+
+// Typer forhold mellom to partnere. `label` brukes i skjemaet,
+// `with` i detaljvinduet ("Samboer med Ola").
+export const PARTNER_TYPES = {
+  married: { label: 'Gift', with: 'Gift med' },
+  cohabitant: { label: 'Samboer', with: 'Samboer med' },
+  dating: { label: 'Kjæreste', with: 'Kjæreste med' },
+};
+
+export const partnerLabel = (p) => (PARTNER_TYPES[p.partner_type] || PARTNER_TYPES.married).with;
+
+export const childrenOf = (person, persons) =>
+  persons.filter((c) => c.parent1_id === person.id || c.parent2_id === person.id);
+
+export const parentsOf = (person, persons) =>
+  persons.filter((p) => p.id === person.parent1_id || p.id === person.parent2_id);
+
+export const genderColor = (g) =>
+  g === 'female' ? '#f3c4b5' : g === 'male' ? '#b9d3e6' : '#d9d5c3';
