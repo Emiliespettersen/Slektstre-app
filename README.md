@@ -3,67 +3,46 @@
 En slektstre-app der du kan legge inn familien din med navn, datoer, bilder,
 ektefeller og barn, og dele en kode så resten av familien kan bidra.
 
-Bygget på samme måte som promillekalkulatoren: **Vite + React + Tailwind + Supabase**.
-
-## Kom i gang
+Bygget på: **Vite + React + Tailwind + Supabase**.
 
 ### 1. Lag databasen i Supabase (én gang)
 
-1. Gå til [supabase.com](https://supabase.com) og lag et nytt prosjekt
-   (eller bruk det samme som promillekalkulatoren, tabellene har andre navn).
-2. Åpne **SQL Editor → New query**, lim inn alt fra `supabase/schema.sql` og trykk **Run**.
+1. Gå til supabase.comog lag et nytt prosjekt
+2. Åpner SQL Editor → New query
 3. Gå til **Authentication → Sign In / Providers → Email** og skru av
    **Confirm email** hvis du vil slippe å bekrefte e-post når folk lager konto.
-   (Lar du den stå på, får folk en e-post med en lenke først.)
 4. Gå til **Project Settings → API** og kopier *Project URL* og *anon public key*.
 
 ### 2. Koble appen til databasen
 
-Kopier `.env.example` til en ny fil som heter `.env.local`, og lim inn verdiene:
-
+Lim inn verdiene 
 ```
 VITE_SUPABASE_URL=https://xxxx.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJ...
 ```
+inn i `.env.local`
 
-### 3. Start appen
+### 3. Start appen i VSCode for testing
 
 ```bash
 npm install
 npm run dev
 ```
 
-Åpne adressen som vises (vanligvis http://localhost:5173).
-
-## Legg ut på nett (så familien får en lenke)
+## Legg ut på nett 
 
 Vi bruker GitHub og Vercel, som er gratis. `.env.local` med nøklene dine blir **ikke**
 lagt på GitHub, fordi `.gitignore` holder den unna.
 
-### 1. Legg koden på GitHub
-
-1. Lag et nytt, tomt repo på github.com, f.eks. `emilies-slektstre`.
-   Ikke huk av for README eller .gitignore.
-2. Kjør dette i Terminal (i Slektstre-mappen):
-
-```bash
-git init
-git add .
-git commit -m "Første versjon av slektstreet"
-git branch -M main
-git remote add origin https://github.com/Emiliespettersen/emilies-slektstre.git
-git push -u origin main
-```
-
-Sjekk på GitHub at `.env.local` **ikke** ligger der.
+### 1. Legg ut på GitHub
 
 ### 2. Publiser på Vercel
 
-1. Gå til [vercel.com](https://vercel.com), logg inn med GitHub og trykk **Add New → Project**.
-2. Velg `emilies-slektstre` og trykk **Import**. Vercel skjønner selv at det er Vite.
+1. Gå til vercel.com logg inn med GitHub og trykk **Add New → Project**.
+2. Velg `Slektstre-app` og trykk **Import**. 
 3. Åpne **Environment Variables** og legg inn de to verdiene fra `.env.local`:
    `VITE_SUPABASE_URL` og `VITE_SUPABASE_ANON_KEY`.
-4. Trykk **Deploy**. Du får en adresse som `https://emilies-slektstre.vercel.app`.
+4. Trykk **Deploy**. Du får en adresse som `https://Slektstre-app.vercel.app`.
 
 ### 3. Fortell Supabase om den nye adressen
 
