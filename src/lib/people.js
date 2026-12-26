@@ -12,13 +12,15 @@ export const initials = (p) =>
 export const formatDate = (d) => (d ? d.split('-').reverse().join('.') : '');
 
 // Fra skjemaet til databasen: "29.8.1976" -> "1976-08-29", "1976" -> "1976".
+// Talltastaturet på iPhone har ikke punktum, så "29081976" og "081976" virker også.
 // Gir null for tomt felt, og kaster en feil hvis datoen ikke gir mening.
 export const parseDate = (text) => {
   const t = text.trim();
   if (!t) return null;
-  const parts = t.split(/[.\/\-\s]+/);
+  const withDots = t.replace(/^(\d{2})(\d{2})(\d{4})$/, '$1.$2.$3').replace(/^(\d{2})(\d{4})$/, '$1.$2');
+  const parts = withDots.split(/[.,\/\-\s]+/);
   if (parts.length > 3 || parts.some((x) => !/^\d+$/.test(x))) {
-    throw new Error(`Skjønner ikke datoen "${t}". Skriv f.eks. 29.08.1976 eller bare 1976.`);
+    throw new Error(`Skjønner ikke datoen "${t}". Skriv f.eks. 29.08.1976, 29081976 eller bare 1976.`);
   }
   const [year, month, day] = parts.reverse().map(Number);
   if (year < 1 || year > 9999 || String(year).length !== 4) throw new Error(`Året i "${t}" må ha fire siffer.`);

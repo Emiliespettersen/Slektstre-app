@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Copy, List, Network, Plus, Share2, Users } from 'lucide-react';
 import { getPersons, subscribeToTree } from '../lib/db';
 import FamilyTree from './FamilyTree';
@@ -15,11 +15,23 @@ export default function TreePage({ user, tree, onBack, onTreeChange }) {
   const [selectedId, setSelectedId] = useState(null); // personen som vises i detalj
   const [editing, setEditing] = useState(null); // personen som redigeres ({} = ny)
   const [copied, setCopied] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const latestLoad = useRef(0); // nummeret på den siste hentingen
 
-  const reload = useCallback(() => {
-    getPersons(tree.id)
-      .then(setPersons)
-      .finally(() => setLoading(false));
+  const reload = useCallback(async () => {
+    // Flere hentinger kan gå samtidig. Bare den siste får oppdatere skjermen,
+    // så et tregt, gammelt svar ikke overskriver et nytt.
+    const load = ++latestLoad.current;
+    try {
+      const data = await getPersons(tree.id);
+      if (load !== latestLoad.current) return;
+      setPersons(data);
+      setLoadError('');
+    } catch (e) {
+      if (load !== latestLoad.current) return;
+      setLoadError(e.message);
+    }
+    setLoading(false);
   }, [tree.id]);
 
   // Hent personer, og hent på nytt hver gang noen endrer noe
@@ -27,6 +39,21 @@ export default function TreePage({ user, tree, onBack, onTreeChange }) {
     reload();
     return subscribeToTree(tree.id, reload);
   }, [tree.id, reload]);
+
+  // Hent også på nytt når du kommer tilbake til fanen eller får nett igjen
+  useEffect(() => {
+    const reloadIfVisible = () => {
+      if (document.visibilityState === 'visible') reload();
+    };
+    document.addEventListener('visibilitychange', reloadIfVisible);
+    window.addEventListener('focus', reloadIfVisible);
+    window.addEventListener('online', reloadIfVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', reloadIfVisible);
+      window.removeEventListener('focus', reloadIfVisible);
+      window.removeEventListener('online', reloadIfVisible);
+    };
+  }, [reload]);
 
   const shareLink = `${window.location.origin}${window.location.pathname}?kode=${tree.share_code}`;
 
@@ -75,7 +102,13 @@ export default function TreePage({ user, tree, onBack, onTreeChange }) {
       {/* Innholdet */}
       <main className="flex-1">
         {loading && <p className="p-8 text-center text-emerald-900/50">Laster...</p>}
-        {!loading && persons.length === 0 && view !== 'members' && (
+        {loadError && (
+          <p className="p-4 text-center text-sm text-red-700">
+            Klarte ikke å hente treet: {loadError}{' '}
+            <button onClick={reload} className="underline font-semibold">Prøv igjen</button>
+          </p>
+        )}
+        {!loading && !loadError && persons.length === 0 && view !== 'members' && (
           <div className="max-w-md mx-auto text-center p-10 slide-up">
             <div className="text-5xl mb-3">🌱</div>
             <p className="mb-6 text-emerald-900/70">Treet er tomt. Start med deg selv, og bygg videre derfra!</p>

@@ -56,7 +56,13 @@ export default function PersonForm({ tree, person, persons, onClose, onSaved }) 
 
   const pickPhoto = async (e) => {
     const file = e.target.files?.[0];
-    if (file) setForm({ ...form, photo: await resizeImage(file) });
+    if (!file) return;
+    try {
+      const photo = await resizeImage(file);
+      setForm((f) => ({ ...f, photo }));
+    } catch {
+      setError('Klarte ikke å lese bildet. Prøv et annet bilde (JPG eller PNG).');
+    }
   };
 
   // Hvem kan velges som forelder? Ikke deg selv, og ikke dine egne etterkommere.
@@ -154,6 +160,7 @@ export default function PersonForm({ tree, person, persons, onClose, onSaved }) 
             value={form.birth_date} onChange={set('birth_date')} /></Field>
           <Field label="Død"><input className="felt" inputMode="numeric" placeholder="DD.MM.ÅÅÅÅ eller ÅÅÅÅ"
             value={form.death_date} onChange={set('death_date')} /></Field>
+          <p className="col-span-2 -mt-1 text-xs text-emerald-900/50">Datoer kan skrives uten punktum: 29081976</p>
           <Field label="Fødested"><input className="felt" value={form.birth_place} onChange={set('birth_place')} /></Field>
           <Field label="Kjønn">
             <select className="felt" value={form.gender} onChange={set('gender')}>

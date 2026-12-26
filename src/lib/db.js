@@ -86,11 +86,15 @@ export const deletePerson = async (id) =>
   check(await supabase.from('persons').delete().eq('id', id));
 
 // Lytter på endringer i et tre, så du ser det de andre legger inn med en gang.
+// onChange kalles også når koblingen er klar (igjen), for endringer som kom mens
+// den var nede, f.eks. mens maskinen sov, blir aldri sendt på nytt.
 export const subscribeToTree = (treeId, onChange) => {
   const channel = supabase
     .channel(`tree-${treeId}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'persons', filter: `tree_id=eq.${treeId}` }, onChange)
-    .subscribe();
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') onChange();
+    });
   return () => supabase.removeChannel(channel);
 };
 
