@@ -1,5 +1,5 @@
 import { Baby, Heart, Pencil, UserPlus } from 'lucide-react';
-import { age, childrenOf, formatDate, fullName, parentsOf, partnerLabel } from '../lib/people';
+import { age, childrenOf, exPartnersOf, formatDate, fullName, parentsOf, partnerLabel } from '../lib/people';
 import Avatar from './Avatar';
 import Modal from './Modal';
 
@@ -7,6 +7,7 @@ import Modal from './Modal';
 export default function PersonDetails({ person, persons, onClose, onSelect, onEdit, onAddRelative }) {
   const parents = parentsOf(person, persons);
   const spouse = persons.find((p) => p.id === person.spouse_id);
+  const exPartners = exPartnersOf(person, persons);
   const children = childrenOf(person, persons);
   const siblings = persons.filter((s) =>
     s.id !== person.id &&
@@ -29,6 +30,7 @@ export default function PersonDetails({ person, persons, onClose, onSelect, onEd
 
       <Relatives title="Foreldre" people={parents} onSelect={onSelect} />
       <Relatives title={partnerLabel(person)} people={spouse ? [spouse] : []} onSelect={onSelect} />
+      <Relatives title="Skilt fra" people={exPartners} onSelect={onSelect} />
       <Relatives title="Barn" people={children} onSelect={onSelect} />
       <Relatives title="Søsken" people={siblings} onSelect={onSelect} />
 

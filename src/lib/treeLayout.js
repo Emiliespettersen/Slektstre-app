@@ -29,7 +29,7 @@ export function buildGenerations(persons) {
     const byParentsThenAge = (a, b) =>
       parentPos(a) - parentPos(b) || (a.birth_date || '9999').localeCompare(b.birth_date || '9999');
 
-    // Finn hvem i raden som hører sammen: partnere, og to personer som har barn sammen.
+    // Finn hvem i raden som hører sammen: partnere, skilte, og to personer som har barn sammen.
     const links = new Map(row.map((p) => [p.id, new Set()]));
     const link = (a, b) => {
       if (a !== b && links.has(a) && links.has(b)) {
@@ -38,6 +38,7 @@ export function buildGenerations(persons) {
       }
     };
     for (const p of row) link(p.id, p.spouse_id);
+    for (const p of row) p.ex_partner_ids?.forEach((id) => link(p.id, id)); // skilte
     for (const c of persons) link(c.parent1_id, c.parent2_id);
 
     // Hver gruppe som henger sammen blir én enhet, lagt ut som en kjede.
@@ -78,13 +79,23 @@ export function buildGenerations(persons) {
 // ---------- Hvilken rad hører hver person til? ----------
 //
 // Vi starter hos én person og følger slektsbåndene utover: foreldre står én rad
-// over, barn én rad under, og partnere på samme rad. Da havner f.eks. mormor og
+// over, barn én rad under, og partnere (også skilte) på samme rad. Da havner f.eks. mormor og
 // farmor på samme rad, selv om den ene siden av slekta går lenger bakover.
 
 function findGenerations(persons, byId) {
   const childrenOf = new Map(persons.map((p) => [p.id, []]));
   for (const c of persons) {
     for (const parentId of [c.parent1_id, c.parent2_id]) childrenOf.get(parentId)?.push(c.id);
+  }
+
+  // Hvem er skilt fra hvem? Kan være lagret hos bare den ene, så vi noterer det hos begge.
+  const exesOf = new Map(persons.map((p) => [p.id, new Set()]));
+  for (const p of persons) {
+    for (const exId of p.ex_partner_ids || []) {
+      if (!byId.has(exId)) continue; // personen er slettet
+      exesOf.get(p.id).add(exId);
+      exesOf.get(exId).add(p.id);
+    }
   }
 
   const gen = new Map();
@@ -101,6 +112,7 @@ function findGenerations(persons, byId) {
         family.push(id);
       };
       visit(p.spouse_id, g);
+      exesOf.get(p.id).forEach((id) => visit(id, g));
       visit(p.parent1_id, g - 1);
       visit(p.parent2_id, g - 1);
       childrenOf.get(p.id).forEach((id) => visit(id, g + 1));
@@ -120,6 +132,7 @@ function findGenerations(persons, byId) {
         if (byId.has(parentId)) g = Math.max(g, gen.get(parentId) + 1);
       }
       if (byId.has(p.spouse_id)) g = Math.max(g, gen.get(p.spouse_id));
+      for (const exId of exesOf.get(p.id)) g = Math.max(g, gen.get(exId));
       if (g !== gen.get(p.id)) {
         gen.set(p.id, g);
         changed = true;

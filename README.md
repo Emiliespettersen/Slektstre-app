@@ -68,6 +68,9 @@ Vercel legger ut den nye versjonen av seg selv etter et minutt.
   Familien lager konto, skriver inn koden, og kan legge til og endre personer.
 - Trykk på en person for å se detaljer, og bruk **+ Forelder**, **+ Ektefelle**
   og **+ Barn** for å bygge treet videre.
+- **Skilt**: trykk **Rediger** på en av de to og velg **Skilt** under Forhold. Da blir
+  partnerfeltet ledig for en ny partner. Tidligere ektefeller kan også legges til under
+  **Skilt fra**. I treet får skilte en grå strek med to skråstreker (//).
 - Endringer fra andre dukker opp med en gang (sanntid).
 
 ## Hvor ligger hva?
@@ -102,7 +105,7 @@ supabase/
 - `trees` – et slektstre med navn og `share_code`.
 - `tree_members` – hvem som har tilgang til hvilket tre (`owner` eller `editor`).
 - `persons` – personene. `parent1_id` og `parent2_id` peker på foreldrene,
-  `spouse_id` på ektefellen. Barn finner vi ved å lete etter personer som har
+  `spouse_id` på ektefellen, og `ex_partner_ids` er en liste over dem personen er skilt fra. Barn finner vi ved å lete etter personer som har
   deg som forelder.
 - Sikkerhet (Row Level Security): du ser og endrer bare trær du er medlem av.
 
@@ -112,6 +115,6 @@ supabase/
   `schema.sql` (`alter table persons add column occupation text;`), legg den i
   `EMPTY` i `PersonForm.jsx`, lag et input-felt, og vis den i `PersonDetails.jsx`.
 - Flere bilder per person (galleri) med Supabase Storage.
-- Støtte for flere ekteskap / skilsmisse.
+- Årstall for når et par giftet seg eller ble skilt.
 - Gi eieren mulighet til å lage en ny delingskode.
 - Publiser på Vercel eller Netlify som promillekalkulatoren.

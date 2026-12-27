@@ -43,6 +43,7 @@ create table if not exists persons (
   parent2_id  uuid references persons(id) on delete set null,
   spouse_id   uuid references persons(id) on delete set null,   -- partneren
   partner_type text default 'married',  -- 'married' (gift), 'cohabitant' (samboer) eller 'dating' (kjæreste)
+  ex_partner_ids uuid[] not null default '{}',  -- de personen er skilt fra (kan være flere)
   created_by  uuid references auth.users(id) default auth.uid(),
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
@@ -53,6 +54,7 @@ create index if not exists persons_tree_idx on persons(tree_id);
 -- Oppdateringer for databaser som ble laget med en eldre versjon av denne fila
 alter table persons add column if not exists middle_name text;
 alter table persons add column if not exists partner_type text default 'married';
+alter table persons add column if not exists ex_partner_ids uuid[] not null default '{}';
 alter table persons alter column birth_date type text using birth_date::text;
 alter table persons alter column death_date type text using death_date::text;
 

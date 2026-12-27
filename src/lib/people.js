@@ -62,13 +62,22 @@ export const age = (p) => {
 
 // Typer forhold mellom to partnere. `label` brukes i skjemaet,
 // `with` i detaljvinduet ("Samboer med Ola").
+// "Skilt" lagres ikke som partner_type, men i ex_partner_ids. Da er partnerfeltet ledig for en ny partner.
 export const PARTNER_TYPES = {
   married: { label: 'Gift', with: 'Gift med' },
   cohabitant: { label: 'Samboer', with: 'Samboer med' },
   dating: { label: 'Kjæreste', with: 'Kjæreste med' },
+  divorced: { label: 'Skilt', with: 'Skilt fra' },
 };
 
 export const partnerLabel = (p) => (PARTNER_TYPES[p.partner_type] || PARTNER_TYPES.married).with;
+
+// Alle personen er skilt fra. Skilsmissen kan være lagret hos bare den ene av de to,
+// så vi sjekker begge veier.
+export const exPartnersOf = (person, persons) =>
+  persons.filter((p) =>
+    p.id !== person.id &&
+    (person.ex_partner_ids?.includes(p.id) || p.ex_partner_ids?.includes(person.id)));
 
 export const childrenOf = (person, persons) =>
   persons.filter((c) => c.parent1_id === person.id || c.parent2_id === person.id);

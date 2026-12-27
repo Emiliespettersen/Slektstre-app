@@ -8,6 +8,22 @@ import ZoomPan from './ZoomPan';
 // så det er lett å se hvilke barn som hører til hvilke foreldre.
 const FAMILY_COLORS = ['#15803d', '#2563eb', '#9333ea', '#0891b2', '#c2410c', '#be185d', '#4d7c0f', '#4f46e5'];
 
+// Strekene mellom to partnere. Gift = hel, samboer = stiplet, kjæreste = prikket,
+// skilt = grå (med to skråstreker over), bare barn sammen = tynn grå.
+const PARTNER_LINES = {
+  married: { stroke: '#b45309', strokeOpacity: 0.7, strokeWidth: 3 },
+  cohabitant: { stroke: '#b45309', strokeOpacity: 0.7, strokeWidth: 3, strokeDasharray: '6 4' },
+  dating: { stroke: '#b45309', strokeOpacity: 0.7, strokeWidth: 3, strokeDasharray: '2 5', strokeLinecap: 'round' },
+  divorced: { stroke: '#57534e', strokeOpacity: 0.8, strokeWidth: 2 },
+  coparent: { stroke: '#14532d', strokeOpacity: 0.35, strokeWidth: 2 },
+};
+
+// To små skråstreker (//), det vanlige tegnet for skilsmisse i slektstrær
+const slashes = (x, y) => ({
+  d: `M ${x - 5} ${y + 7} L ${x + 1} ${y - 7} M ${x} ${y + 7} L ${x + 6} ${y - 7}`,
+  partner: 'divorced',
+});
+
 // Tegner treet: én rad per generasjon, og streker fra foreldre til barn.
 // Strekene tegnes i en SVG som ligger bak kortene. Vi måler hvor hvert kort
 // havnet på skjermen, og regner ut strekene fra det.
@@ -55,7 +71,8 @@ export default function FamilyTree({ persons, onSelect }) {
       const areNeighbours = (a, b) => neighbours.has(`${a}|${b}`);
 
       // Strek mellom to som står ved siden av hverandre.
-      // Partnere får farget strek; to som bare har barn sammen får en tynn grå strek.
+      // Partnere får farget strek, skilte får grå strek med to skråstreker over,
+      // og to som bare har barn sammen får en tynn grå strek.
       const byId = new Map(persons.map((p) => [p.id, p]));
       const drawn = new Set();
       const connect = (idA, idB, partner) => {
@@ -66,11 +83,21 @@ export default function FamilyTree({ persons, onSelect }) {
         let b = box(idB);
         if (!a || !b) return;
         if (a.cx > b.cx) [a, b] = [b, a];
-        paths.push({ d: `M ${a.right} ${a.cy} L ${b.left} ${b.cy}`, partner });
+        if (areNeighbours(idA, idB)) {
+          paths.push({ d: `M ${a.right} ${a.cy} L ${b.left} ${b.cy}`, partner });
+          // Skråstrekene står litt til høyre, så de ikke treffer streken ned til barna
+          if (partner === 'divorced') paths.push(slashes(a.right + (b.left - a.right) * 0.75, (a.cy + b.cy) / 2));
+        } else {
+          // Det står noen mellom dem (f.eks. ved tre partnere), så streken går i en bue over kortene
+          const y = Math.min(a.top, b.top) - 14;
+          paths.push({ d: `M ${a.cx} ${a.top} L ${a.cx} ${y} L ${b.cx} ${y} L ${b.cx} ${b.top}`, partner });
+          if (partner === 'divorced') paths.push(slashes((a.cx + b.cx) / 2, y));
+        }
       };
       persons.forEach((p) => {
-        if (p.spouse_id && areNeighbours(p.id, p.spouse_id)) connect(p.id, p.spouse_id, p.partner_type || 'married');
+        if (p.spouse_id) connect(p.id, p.spouse_id, p.partner_type || 'married');
       });
+      persons.forEach((p) => p.ex_partner_ids?.forEach((exId) => connect(p.id, exId, 'divorced')));
       families.forEach((fam) => {
         const [a, b] = fam.parents;
         if (b && areNeighbours(a, b) && byId.get(a)?.spouse_id !== b) connect(a, b, 'coparent');
@@ -122,12 +149,7 @@ export default function FamilyTree({ persons, onSelect }) {
         <svg className="absolute inset-0 pointer-events-none" width={lines.size.w} height={lines.size.h}>
           {lines.paths.map((p, i) => (
             <path key={i} d={p.d} fill="none"
-              stroke={p.color || (p.partner && p.partner !== 'coparent' ? '#b45309' : '#14532d')}
-              strokeOpacity={p.color ? 0.75 : p.partner && p.partner !== 'coparent' ? 0.7 : 0.35}
-              strokeWidth={p.partner && p.partner !== 'coparent' ? 3 : 2}
-              // Gift = hel strek, samboer = stiplet, kjæreste = prikket, bare barn sammen = tynn grå
-              strokeDasharray={{ cohabitant: '6 4', dating: '2 5' }[p.partner]}
-              strokeLinecap={p.partner === 'dating' ? 'round' : undefined} />
+              {...(p.color ? { stroke: p.color, strokeOpacity: 0.75, strokeWidth: 2 } : PARTNER_LINES[p.partner] || PARTNER_LINES.married)} />
           ))}
         </svg>
 

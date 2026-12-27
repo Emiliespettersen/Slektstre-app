@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Camera, Trash2 } from 'lucide-react';
+import { Camera, Trash2, X } from 'lucide-react';
 import { addParentTo, deletePerson, savePerson } from '../lib/db';
 import { resizeImage } from '../lib/images';
-import { PARTNER_TYPES, formatDate, fullName, parseDate } from '../lib/people';
+import { PARTNER_TYPES, exPartnersOf, formatDate, fullName, parseDate } from '../lib/people';
 import Avatar from './Avatar';
 import Modal from './Modal';
 
@@ -34,6 +34,10 @@ export default function PersonForm({ tree, person, persons, onClose, onSaved }) 
   // Navn på nye personer som skal lages fra nedtrekkslistene,
   // f.eks. { spouse_id: { first_name: 'Ola', last_name: 'Nordmann' } }
   const [newPeople, setNewPeople] = useState({});
+  // Id-ene til de personen er skilt fra, og om det skal lages en ny person der ("" eller NEW)
+  const [startExIds] = useState(() => exPartnersOf(person, persons).map((p) => p.id));
+  const [exIds, setExIds] = useState(startExIds);
+  const [newEx, setNewEx] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -47,8 +51,14 @@ export default function PersonForm({ tree, person, persons, onClose, onSaved }) 
       setNewPeople({ ...newPeople, [key]: { first_name: '', middle_name: '', last_name: '' } });
     }
   };
-  const newPersonProps = (key) => ({
-    isNew: form[key] === NEW,
+  // For "Skilt fra": en som finnes, legges rett i lista. "+ Ny person" viser navnefeltene.
+  const selectEx = (e) => {
+    const value = e.target.value;
+    if (value && value !== NEW) setExIds([...exIds, value]);
+    setNewEx(value === NEW ? NEW : '');
+  };
+  const newPersonProps = (key, value = form[key]) => ({
+    isNew: value === NEW,
     newPerson: newPeople[key] || {},
     onNewPersonChange: (field, value) =>
       setNewPeople({ ...newPeople, [key]: { ...newPeople[key], [field]: value } }),
@@ -71,6 +81,7 @@ export default function PersonForm({ tree, person, persons, onClose, onSaved }) 
     .filter((p) => p.id !== person.id)
     .sort((a, b) => fullName(a).localeCompare(fullName(b), 'nb'));
   const parentOptions = others.filter((p) => !descendants.has(p.id));
+  const exOptions = others.filter((p) => !exIds.includes(p.id) && p.id !== form.spouse_id);
 
   const save = async (e) => {
     e.preventDefault();
@@ -82,14 +93,13 @@ export default function PersonForm({ tree, person, persons, onClose, onSaved }) 
       for (const [key, value] of Object.entries(form)) data[key] = value === '' ? null : value;
       data.birth_date = parseDate(form.birth_date);
       data.death_date = parseDate(form.death_date);
-      // Uten partner sender vi ikke forholdstype i det hele tatt
-      if (data.spouse_id) data.partner_type = form.partner_type || 'married';
-      else delete data.partner_type;
       if (!isNew) data.id = person.id;
 
       // Lag først de nye personene som er valgt med "+ Ny person", og bruk id-en deres
-      for (const key of ['parent1_id', 'parent2_id', 'spouse_id']) {
-        if (form[key] !== NEW) continue;
+      const choices = { parent1_id: form.parent1_id, parent2_id: form.parent2_id, spouse_id: form.spouse_id, ex: newEx };
+      const createdIds = {};
+      for (const [key, value] of Object.entries(choices)) {
+        if (value !== NEW) continue;
         const np = newPeople[key] || {};
         if (!np.first_name?.trim()) throw new Error('Skriv inn fornavn på den nye personen.');
         const created = await savePerson(
@@ -101,8 +111,24 @@ export default function PersonForm({ tree, person, persons, onClose, onSaved }) 
           },
           persons,
         );
-        data[key] = created.id;
+        createdIds[key] = created.id;
       }
+      const { ex: createdExId, ...createdRelatives } = createdIds;
+      Object.assign(data, createdRelatives);
+
+      // Partneren er enten nåværende (spouse_id) eller en de er skilt fra (ex_partner_ids), aldri begge deler
+      let newExIds = createdExId ? [...exIds, createdExId] : exIds;
+      newExIds = newExIds.filter((id) => id !== data.spouse_id);
+      if (data.spouse_id && form.partner_type === 'divorced') {
+        newExIds = [...newExIds, data.spouse_id];
+        data.spouse_id = null;
+      }
+      if ([...newExIds].sort().join() !== [...startExIds].sort().join()) data.ex_partner_ids = newExIds;
+
+      // Uten partner sender vi ikke forholdstype i det hele tatt
+      if (data.spouse_id) data.partner_type = form.partner_type || 'married';
+      else delete data.partner_type;
+
 
       const saved = await savePerson(data, persons);
       if (_parentOf) await addParentTo(_parentOf, saved.id);
@@ -190,6 +216,30 @@ export default function PersonForm({ tree, person, persons, onClose, onSaved }) 
               </select>
             </Field>
           )}
+          {form.spouse_id && form.partner_type === 'divorced' && (
+            <p className="col-span-3 -mt-1 text-xs text-emerald-900/50">
+              Når du lagrer, flyttes partneren til «Skilt fra», og du kan legge til en ny partner senere.
+            </p>
+          )}
+        </div>
+
+        {/* Tidligere ektefeller. Kan være flere, og kommer i tillegg til partneren over. */}
+        <div>
+          <PersonSelect label="Skilt fra" emptyLabel={exIds.length ? 'Legg til flere...' : 'Ingen'}
+            value={newEx} onChange={selectEx} options={exOptions} {...newPersonProps('ex', newEx)} />
+          {exIds.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-2">
+              {persons.filter((p) => exIds.includes(p.id)).map((p) => (
+                <span key={p.id} className="kort pl-3 pr-1 py-1 flex items-center gap-1 text-sm font-medium">
+                  {fullName(p)}
+                  <button type="button" title={`Fjern ${fullName(p)} fra «Skilt fra»`} className="p-1.5 text-red-700"
+                    onClick={() => setExIds(exIds.filter((id) => id !== p.id))}>
+                    <X size={14} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         <Field label="Notater / historie">
@@ -222,12 +272,12 @@ function Field({ label, children }) {
 
 // Nedtrekksliste for å velge en person. Velger man "+ Ny person",
 // dukker det opp felt for fornavn, mellomnavn og etternavn rett under.
-function PersonSelect({ label, value, onChange, options, isNew, newPerson, onNewPersonChange }) {
+function PersonSelect({ label, emptyLabel = 'Ingen', value, onChange, options, isNew, newPerson, onNewPersonChange }) {
   return (
     <div>
       <Field label={label}>
         <select className="felt" value={value} onChange={onChange}>
-          <option value="">Ingen</option>
+          <option value="">{emptyLabel}</option>
           <option value={NEW}>+ Ny person...</option>
           {options.map((p) => <option key={p.id} value={p.id}>{fullName(p)}</option>)}
         </select>

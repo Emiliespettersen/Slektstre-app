@@ -1,6 +1,7 @@
 // Alt som snakker med databasen ligger her, så resten av koden slipper å
 // tenke på Supabase. Hver funksjon kaster en feil hvis noe går galt.
 import { supabase } from '../supabase';
+import { exPartnersOf } from './people';
 
 const check = ({ data, error }) => {
   if (error) throw new Error(friendlyError(error.message));
@@ -56,6 +57,7 @@ export const getPersons = async (treeId) =>
 
 // Lagrer en person (ny eller eksisterende) og holder partner-koblingen
 // lik på begge sider: hvis A er samboer med B, er B også samboer med A.
+// `ex_partner_ids` (skilt fra) sendes bare med når den er endret.
 export const savePerson = async (person, allPersons) => {
   const { id, ...fields } = person;
   fields.updated_at = new Date().toISOString();
@@ -78,6 +80,15 @@ export const savePerson = async (person, allPersons) => {
       await supabase.from('persons').update({ spouse_id: null }).eq('id', spouse.spouse_id);
     }
     check(await supabase.from('persons').update({ spouse_id: saved.id, partner_type: saved.partner_type }).eq('id', newSpouse));
+  }
+  // Er en skilsmisse fjernet her, må den også fjernes hos den andre
+  if (before && fields.ex_partner_ids) {
+    const removed = exPartnersOf(before, allPersons).filter((ex) => !fields.ex_partner_ids.includes(ex.id));
+    for (const ex of removed) {
+      if (!ex.ex_partner_ids?.includes(saved.id)) continue;
+      const ids = ex.ex_partner_ids.filter((exId) => exId !== saved.id);
+      check(await supabase.from('persons').update({ ex_partner_ids: ids }).eq('id', ex.id));
+    }
   }
   return saved;
 };
