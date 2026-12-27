@@ -9,43 +9,7 @@
 
 export function buildGenerations(persons) {
   const byId = new Map(persons.map((p) => [p.id, p]));
-  const gen = new Map(persons.map((p) => [p.id, 0]));
-
-  // 1) Finn generasjon: barn står én rad under foreldrene sine,
-  //    og ektefeller står på samme rad. Vi gjentar til ingenting endrer seg.
-  for (let round = 0; round < persons.length + 2; round++) {
-    let changed = false;
-    for (const p of persons) {
-      let g = gen.get(p.id);
-      for (const parentId of [p.parent1_id, p.parent2_id]) {
-        if (byId.has(parentId)) g = Math.max(g, gen.get(parentId) + 1);
-      }
-      if (byId.has(p.spouse_id)) g = Math.max(g, gen.get(p.spouse_id));
-      if (g !== gen.get(p.id)) {
-        gen.set(p.id, g);
-        changed = true;
-      }
-    }
-    if (!changed) break;
-  }
-
-  // 1b) Personer uten foreldre i treet (f.eks. en som har giftet seg inn)
-  //     flyttes ned slik at de står rett over sine egne barn.
-  for (let round = 0; round < persons.length + 2; round++) {
-    let changed = false;
-    for (const p of persons) {
-      if (byId.has(p.parent1_id) || byId.has(p.parent2_id)) continue;
-      const kids = persons.filter((c) => c.parent1_id === p.id || c.parent2_id === p.id);
-      let g = gen.get(p.id);
-      if (kids.length) g = Math.max(g, Math.min(...kids.map((c) => gen.get(c.id))) - 1);
-      if (byId.has(p.spouse_id)) g = Math.max(g, gen.get(p.spouse_id));
-      if (g !== gen.get(p.id)) {
-        gen.set(p.id, g);
-        changed = true;
-      }
-    }
-    if (!changed) break;
-  }
+  const gen = findGenerations(persons, byId);
 
   // 2) Fordel personene på rader
   const rowCount = Math.max(0, ...gen.values()) + 1;
@@ -109,6 +73,61 @@ export function buildGenerations(persons) {
 
   // 4) Prøv å flytte grupper rundt så færrest mulig streker krysser hverandre
   return reduceCrossings(result, persons);
+}
+
+// ---------- Hvilken rad hører hver person til? ----------
+//
+// Vi starter hos én person og følger slektsbåndene utover: foreldre står én rad
+// over, barn én rad under, og partnere på samme rad. Da havner f.eks. mormor og
+// farmor på samme rad, selv om den ene siden av slekta går lenger bakover.
+
+function findGenerations(persons, byId) {
+  const childrenOf = new Map(persons.map((p) => [p.id, []]));
+  for (const c of persons) {
+    for (const parentId of [c.parent1_id, c.parent2_id]) childrenOf.get(parentId)?.push(c.id);
+  }
+
+  const gen = new Map();
+  for (const start of persons) {
+    if (gen.has(start.id)) continue;
+    gen.set(start.id, 0);
+    const family = [start.id]; // alle som henger sammen med startpersonen
+    for (let i = 0; i < family.length; i++) {
+      const p = byId.get(family[i]);
+      const g = gen.get(p.id);
+      const visit = (id, row) => {
+        if (!byId.has(id) || gen.has(id)) return;
+        gen.set(id, row);
+        family.push(id);
+      };
+      visit(p.spouse_id, g);
+      visit(p.parent1_id, g - 1);
+      visit(p.parent2_id, g - 1);
+      childrenOf.get(p.id).forEach((id) => visit(id, g + 1));
+    }
+    // Flytt familien slik at den eldste generasjonen havner på rad 0
+    const top = Math.min(...family.map((id) => gen.get(id)));
+    family.forEach((id) => gen.set(id, gen.get(id) - top));
+  }
+
+  // Noen ganger går det ikke helt opp (f.eks. hvis to fra ulike generasjoner får barn).
+  // Da flytter vi folk nedover til alle barn står under foreldrene sine.
+  for (let round = 0; round < persons.length + 2; round++) {
+    let changed = false;
+    for (const p of persons) {
+      let g = gen.get(p.id);
+      for (const parentId of [p.parent1_id, p.parent2_id]) {
+        if (byId.has(parentId)) g = Math.max(g, gen.get(parentId) + 1);
+      }
+      if (byId.has(p.spouse_id)) g = Math.max(g, gen.get(p.spouse_id));
+      if (g !== gen.get(p.id)) {
+        gen.set(p.id, g);
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  return gen;
 }
 
 // ---------- Færre kryssende streker ----------
@@ -252,4 +271,83 @@ export function buildFamilies(persons) {
     families.get(key).children.push(child.id);
   }
   return [...families.values()];
+}
+
+// ---------- Hvor langt fra venstre kant skal hver gruppe stå? ----------
+//
+// Målene er i rem og må passe med klassene i FamilyTree.jsx.
+export const CARD_WIDTH = 9; // w-36
+const CARD_GAP = 2.5;        // gap-10, mellom to i samme gruppe
+const UNIT_GAP = 3;          // minste avstand mellom to grupper
+
+const unitWidth = (unit) => unit.length * (CARD_WIDTH + CARD_GAP) - CARD_GAP;
+const average = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+// Gir én liste per rad med venstre kant for hver gruppe. Vi går opp og ned i treet
+// noen ganger: barn trekkes mot midten under foreldrene, og foreldre mot midten over barna.
+export function placeUnits(generations, persons) {
+  const families = buildFamilies(persons);
+  const center = new Map(); // personId -> midten av kortet
+  const lefts = generations.map(() => []);
+
+  const setRow = (r, xs) => {
+    lefts[r] = xs;
+    generations[r].forEach((unit, i) =>
+      unit.forEach((p, k) => center.set(p.id, xs[i] + k * (CARD_WIDTH + CARD_GAP) + CARD_WIDTH / 2)));
+  };
+
+  // Start med alle gruppene tett i tett
+  generations.forEach((units, r) => {
+    let x = 0;
+    setRow(r, units.map((unit) => {
+      const left = x;
+      x += unitWidth(unit) + UNIT_GAP;
+      return left;
+    }));
+  });
+
+  const middle = (ids) => average(ids.map((id) => center.get(id)));
+  const moveRow = (r, wishesFor) => {
+    const wanted = generations[r].map((unit, i) => {
+      const wishes = wishesFor(new Set(unit.map((p) => p.id)));
+      return lefts[r][i] + (wishes.length ? average(wishes) : 0);
+    });
+    setRow(r, spreadOut(wanted, generations[r].map(unitWidth)));
+  };
+  // Hvor langt vil gruppen flytte seg for å stå under foreldrene / over barna sine?
+  const towardsParents = (ids) => families.flatMap((f) =>
+    f.children.filter((id) => ids.has(id)).map((id) => middle(f.parents) - center.get(id)));
+  const towardsChildren = (ids) => families
+    .filter((f) => f.parents.some((id) => ids.has(id)))
+    .map((f) => middle(f.children) - middle(f.parents));
+
+  for (let round = 0; round < 12; round++) {
+    for (let r = 1; r < generations.length; r++) moveRow(r, towardsParents);
+    for (let r = generations.length - 2; r >= 0; r--) moveRow(r, towardsChildren);
+  }
+
+  // Flytt alt så det som står lengst til venstre starter på 0
+  const min = Math.min(...lefts.flat());
+  return lefts.map((row) => row.map((x) => x - min));
+}
+
+// Plasserer gruppene så nær ønsket plass som mulig uten at de overlapper eller bytter
+// rekkefølge. Grupper som kolliderer, skyves like mye til hver side.
+function spreadOut(wanted, widths) {
+  let offset = 0;
+  const offsets = widths.map((w) => {
+    const o = offset;
+    offset += w + UNIT_GAP;
+    return o;
+  });
+  const blocks = []; // grupper som står helt inntil hverandre
+  wanted.forEach((x, i) => {
+    let block = { sum: x - offsets[i], count: 1 };
+    while (blocks.length && blocks.at(-1).sum / blocks.at(-1).count > block.sum / block.count) {
+      const prev = blocks.pop();
+      block = { sum: prev.sum + block.sum, count: prev.count + block.count };
+    }
+    blocks.push(block);
+  });
+  return blocks.flatMap((b) => Array(b.count).fill(b.sum / b.count)).map((x, i) => x + offsets[i]);
 }

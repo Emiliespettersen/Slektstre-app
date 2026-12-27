@@ -99,7 +99,9 @@ export const subscribeToTree = (treeId, onChange) => {
 };
 
 // Kobler en forelder til et barn som allerede finnes (brukes av "+ Forelder").
-export const addParentTo = async (child, parentId) => {
+export const addParentTo = async ({ id }, parentId) => {
+  // Hent barnet på nytt, i tilfelle noen andre nettopp har lagt til en forelder
+  const child = check(await supabase.from('persons').select('id, parent1_id, parent2_id').eq('id', id).single());
   const slot = !child.parent1_id ? 'parent1_id' : !child.parent2_id ? 'parent2_id' : null;
   if (!slot) throw new Error('Personen har allerede to foreldre');
   check(await supabase.from('persons').update({ [slot]: parentId }).eq('id', child.id));

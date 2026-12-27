@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { buildFamilies, buildGenerations } from '../lib/treeLayout';
+import { buildFamilies, buildGenerations, placeUnits } from '../lib/treeLayout';
 import { fullName, lifeSpan } from '../lib/people';
 import Avatar from './Avatar';
 import ZoomPan from './ZoomPan';
@@ -13,6 +13,7 @@ const FAMILY_COLORS = ['#15803d', '#2563eb', '#9333ea', '#0891b2', '#c2410c', '#
 // havnet på skjermen, og regner ut strekene fra det.
 export default function FamilyTree({ persons, onSelect }) {
   const generations = useMemo(() => buildGenerations(persons), [persons]);
+  const lefts = useMemo(() => placeUnits(generations, persons), [generations, persons]);
   const families = useMemo(() => buildFamilies(persons), [persons]);
 
   const containerRef = useRef(null);
@@ -130,11 +131,13 @@ export default function FamilyTree({ persons, onSelect }) {
           ))}
         </svg>
 
+        {/* Alle gruppene i en rad ligger i samme rute, og margen fra placeUnits skyver dem på plass */}
         <div className="relative flex flex-col gap-20">
           {generations.map((units, row) => (
-            <div key={row} className="flex justify-center gap-12">
-              {units.map((unit) => (
-                <div key={unit[0].id} className="flex gap-10">
+            <div key={row} className="grid justify-items-start">
+              {units.map((unit, i) => (
+                <div key={unit[0].id} className="flex gap-10 w-max"
+                  style={{ gridArea: '1 / 1', marginLeft: `${lefts[row][i]}rem` }}>
                   {unit.map((p) => (
                     <PersonCard key={p.id} person={p} onClick={() => onSelect(p.id)}
                       cardRef={(el) => { cardRefs.current[p.id] = el; }} />

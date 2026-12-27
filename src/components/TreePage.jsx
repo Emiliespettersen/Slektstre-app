@@ -150,7 +150,14 @@ export default function TreePage({ user, tree, onBack, onTreeChange }) {
           person={editing}
           persons={persons}
           onClose={() => setEditing(null)}
-          onSaved={(saved) => { setEditing(null); setSelectedId(saved?.id ?? null); reload(); }}
+          onSaved={(saved) => {
+            // Kom du fra "+ Forelder", "+ Partner" eller "+ Barn", går du tilbake til personen
+            // du startet hos. Ellers blir neste "+ Forelder" fort lagt på feil person.
+            const cameFrom = !editing.id && (editing._parentOf?.id || editing.spouse_id || editing.parent1_id);
+            setEditing(null);
+            setSelectedId(cameFrom || saved?.id || null);
+            reload();
+          }}
         />
       )}
     </div>
