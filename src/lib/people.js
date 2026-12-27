@@ -20,24 +20,24 @@ export const parseDate = (text) => {
   const withDots = t.replace(/^(\d{2})(\d{2})(\d{4})$/, '$1.$2.$3').replace(/^(\d{2})(\d{4})$/, '$1.$2');
   const parts = withDots.split(/[.,\/\-\s]+/);
   if (parts.length > 3 || parts.some((x) => !/^\d+$/.test(x))) {
-    throw new Error(`Skjønner ikke datoen "${t}". Skriv f.eks. 29.08.1976, 29081976 eller bare 1976.`);
+    throw new Error(`Could not understand the date "${t}". Try 29.08.1976, 29081976 or just 1976.`);
   }
   const [year, month, day] = parts.reverse().map(Number);
-  if (year < 1 || year > 9999 || String(year).length !== 4) throw new Error(`Året i "${t}" må ha fire siffer.`);
-  if (month !== undefined && (month < 1 || month > 12)) throw new Error(`Måneden i "${t}" finnes ikke.`);
-  if (day !== undefined && (day < 1 || day > new Date(year, month, 0).getDate())) throw new Error(`Dagen i "${t}" finnes ikke.`);
+  if (year < 1 || year > 9999 || String(year).length !== 4) throw new Error(`The year in "${t}" must have four digits.`);
+  if (month !== undefined && (month < 1 || month > 12)) throw new Error(`The month in "${t}" does not exist.`);
+  if (day !== undefined && (day < 1 || day > new Date(year, month, 0).getDate())) throw new Error(`The day in "${t}" does not exist.`);
   const pad = (n) => String(n).padStart(2, '0');
   return [year, month && pad(month), day && pad(day)].filter(Boolean).join('-');
 };
 
 export const yearOf = (d) => (d ? d.slice(0, 4) : '');
 
-// "1950 – 2010", "f. 1950" eller "" hvis vi ikke vet noe
+// "1950 – 2010", "b. 1950" eller "" hvis vi ikke vet noe
 export const lifeSpan = (p) => {
   const b = yearOf(p.birth_date);
   const d = yearOf(p.death_date);
   if (b && d) return `${b} – ${d}`;
-  if (b) return `f. ${b}`;
+  if (b) return `b. ${b}`;
   if (d) return `d. ${d}`;
   return '';
 };
@@ -61,13 +61,13 @@ export const age = (p) => {
 };
 
 // Typer forhold mellom to partnere. `label` brukes i skjemaet,
-// `with` i detaljvinduet ("Samboer med Ola").
-// "Skilt" lagres ikke som partner_type, men i ex_partner_ids. Da er partnerfeltet ledig for en ny partner.
+// `with` i detaljvinduet ("Living with Ola").
+// "Divorced" lagres ikke som partner_type, men i ex_partner_ids. Da er partnerfeltet ledig for en ny partner.
 export const PARTNER_TYPES = {
-  married: { label: 'Gift', with: 'Gift med' },
-  cohabitant: { label: 'Samboer', with: 'Samboer med' },
-  dating: { label: 'Kjæreste', with: 'Kjæreste med' },
-  divorced: { label: 'Skilt', with: 'Skilt fra' },
+  married: { label: 'Married', with: 'Married to' },
+  cohabitant: { label: 'Living together', with: 'Living with' },
+  dating: { label: 'Dating', with: 'Dating' },
+  divorced: { label: 'Divorced', with: 'Divorced from' },
 };
 
 export const partnerLabel = (p) => (PARTNER_TYPES[p.partner_type] || PARTNER_TYPES.married).with;

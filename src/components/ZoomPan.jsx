@@ -136,12 +136,12 @@ export default function ZoomPan({ children }) {
       {/* Zoomknapper */}
       <div className="absolute bottom-6 left-6 z-10 flex flex-col kort !bg-white overflow-hidden"
         onPointerDown={(e) => e.stopPropagation()}>
-        <ZoomButton title="Zoom inn" onClick={() => zoomCenter(1.25)}><Plus size={20} /></ZoomButton>
+        <ZoomButton title="Zoom in" onClick={() => zoomCenter(1.25)}><Plus size={20} /></ZoomButton>
         <div className="text-[11px] text-center font-semibold text-emerald-900/60 py-1 border-y border-emerald-900/10">
           {Math.round(view.scale * 100)}%
         </div>
-        <ZoomButton title="Zoom ut" onClick={() => zoomCenter(0.8)}><Minus size={20} /></ZoomButton>
-        <ZoomButton title="Tilpass til skjermen" onClick={fit}><Maximize size={18} /></ZoomButton>
+        <ZoomButton title="Zoom out" onClick={() => zoomCenter(0.8)}><Minus size={20} /></ZoomButton>
+        <ZoomButton title="Fit to screen" onClick={fit}><Maximize size={18} /></ZoomButton>
       </div>
     </div>
   );

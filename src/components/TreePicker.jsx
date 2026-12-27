@@ -34,17 +34,17 @@ export default function TreePicker({ user, onOpen }) {
     <div className="max-w-md mx-auto min-h-screen px-6 py-10 slide-up">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="display-font text-3xl">Dine slektstrær</h1>
+          <h1 className="display-font text-3xl">Your family trees</h1>
           <p className="text-sm text-emerald-900/50">{user.email}</p>
         </div>
-        <button onClick={signOut} className="p-3 rounded-xl hover:bg-emerald-900/10" title="Logg ut">
+        <button onClick={signOut} className="p-3 rounded-xl hover:bg-emerald-900/10" title="Log out">
           <LogOut size={20} />
         </button>
       </div>
 
-      {trees === null && <p className="text-emerald-900/50">Laster...</p>}
+      {trees === null && <p className="text-emerald-900/50">Loading...</p>}
       {trees?.length === 0 && (
-        <p className="text-emerald-900/60 mb-6">Du har ingen trær ennå. Lag et nytt eller bli med i et med en kode.</p>
+        <p className="text-emerald-900/60 mb-6">You don't have any trees yet. Create a new one or join one with a code.</p>
       )}
       <div className="space-y-2 mb-8">
         {trees?.map((t) => (
@@ -54,7 +54,7 @@ export default function TreePicker({ user, onOpen }) {
             <span className="flex-1">
               <span className="block font-bold">{t.name}</span>
               <span className="block text-xs text-emerald-900/50">
-                {t.owner_id === user.id ? 'Ditt tre' : 'Delt med deg'} · kode {t.share_code}
+                {t.owner_id === user.id ? 'Your tree' : 'Shared with you'} · code {t.share_code}
               </span>
             </span>
             <ChevronRight size={20} className="text-emerald-900/40" />
@@ -63,9 +63,9 @@ export default function TreePicker({ user, onOpen }) {
       </div>
 
       <div className="kort p-5 mb-4">
-        <label className="etikett">Lag et nytt tre</label>
+        <label className="etikett">Create a new tree</label>
         <div className="flex gap-2">
-          <input className="felt" placeholder="F.eks. Familien Pettersen" value={newName}
+          <input className="felt" placeholder="E.g. The Pettersen family" value={newName}
             onChange={(e) => setNewName(e.target.value)} />
           <button disabled={busy || !newName.trim()} onClick={() => run(() => createTree(newName.trim()))}
             className="px-4 rounded-xl bg-emerald-900 text-amber-50 disabled:opacity-40">
@@ -75,7 +75,7 @@ export default function TreePicker({ user, onOpen }) {
       </div>
 
       <div className="kort p-5">
-        <label className="etikett">Bli med i et tre med kode</label>
+        <label className="etikett">Join a tree with a code</label>
         <div className="flex gap-2">
           <input className="felt uppercase tracking-widest font-mono" placeholder="ABC123" value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={8} />

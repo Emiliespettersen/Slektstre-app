@@ -1,4 +1,4 @@
-import { Baby, Heart, Pencil, UserPlus } from 'lucide-react';
+import { Baby, Heart, Pencil, UserPlus, Users } from 'lucide-react';
 import { age, childrenOf, exPartnersOf, formatDate, fullName, parentsOf, partnerLabel } from '../lib/people';
 import Avatar from './Avatar';
 import Modal from './Modal';
@@ -19,31 +19,35 @@ export default function PersonDetails({ person, persons, onClose, onSelect, onEd
       <div className="flex flex-col items-center text-center mb-5">
         <Avatar person={person} size={120} />
         <div className="mt-3 text-sm text-emerald-900/70 space-y-0.5">
-          {person.birth_date && <div>Født {formatDate(person.birth_date)}{person.birth_place && ` i ${person.birth_place}`}</div>}
-          {!person.birth_date && person.birth_place && <div>Født i {person.birth_place}</div>}
-          {person.death_date && <div>Døde {formatDate(person.death_date)}</div>}
-          {years !== null && <div>{person.death_date ? `Ble ${years} år` : `${years} år`}</div>}
+          {person.birth_date && <div>Born {formatDate(person.birth_date)}{person.birth_place && ` in ${person.birth_place}`}</div>}
+          {!person.birth_date && person.birth_place && <div>Born in {person.birth_place}</div>}
+          {person.death_date && <div>Died {formatDate(person.death_date)}</div>}
+          {years !== null && <div>{person.death_date ? `Died aged ${years}` : `Age ${years}`}</div>}
         </div>
       </div>
 
       {person.notes && <p className="kort p-4 text-sm whitespace-pre-wrap mb-5">{person.notes}</p>}
 
-      <Relatives title="Foreldre" people={parents} onSelect={onSelect} />
+      <Relatives title="Parents" people={parents} onSelect={onSelect} />
       <Relatives title={partnerLabel(person)} people={spouse ? [spouse] : []} onSelect={onSelect} />
-      <Relatives title="Skilt fra" people={exPartners} onSelect={onSelect} />
-      <Relatives title="Barn" people={children} onSelect={onSelect} />
-      <Relatives title="Søsken" people={siblings} onSelect={onSelect} />
+      <Relatives title="Divorced from" people={exPartners} onSelect={onSelect} />
+      <Relatives title="Children" people={children} onSelect={onSelect} />
+      <Relatives title="Siblings" people={siblings} onSelect={onSelect} />
 
-      <div className="grid grid-cols-3 gap-2 mt-6">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-6">
         <SmallButton icon={UserPlus} disabled={parents.length >= 2}
-          onClick={() => onAddRelative({ _parentOf: person })}>Forelder</SmallButton>
+          onClick={() => onAddRelative({ _parentOf: person })}>Parent</SmallButton>
         <SmallButton icon={Heart} disabled={!!spouse}
           onClick={() => onAddRelative({ spouse_id: person.id })}>Partner</SmallButton>
         <SmallButton icon={Baby}
-          onClick={() => onAddRelative({ parent1_id: person.id, parent2_id: person.spouse_id || null, last_name: person.last_name })}>Barn</SmallButton>
+          onClick={() => onAddRelative({ parent1_id: person.id, parent2_id: person.spouse_id || null, last_name: person.last_name })}>Child</SmallButton>
+        <SmallButton icon={Users}
+          onClick={() => onAddRelative({
+            _siblingOf: person, parent1_id: person.parent1_id, parent2_id: person.parent2_id, last_name: person.last_name,
+          })}>Sibling</SmallButton>
       </div>
       <button className="knapp-hoved mt-3 flex items-center justify-center gap-2" onClick={onEdit}>
-        <Pencil size={18} /> Rediger
+        <Pencil size={18} /> Edit
       </button>
     </Modal>
   );

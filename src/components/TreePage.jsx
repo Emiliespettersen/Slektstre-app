@@ -64,12 +64,12 @@ export default function TreePage({ user, tree, onBack, onTreeChange }) {
   };
 
   const share = async () => {
-    const text = `Bli med i slektstreet "${tree.name}"! Bruk koden ${tree.share_code}`;
+    const text = `Join the family tree "${tree.name}"! Use the code ${tree.share_code}`;
     if (navigator.share) {
       navigator.share({ title: tree.name, text, url: shareLink }).catch(() => {});
     } else {
       await navigator.clipboard.writeText(`${text}: ${shareLink}`);
-      alert('Lenken er kopiert!');
+      alert('Link copied!');
     }
   };
 
@@ -80,39 +80,39 @@ export default function TreePage({ user, tree, onBack, onTreeChange }) {
       {/* Toppen */}
       <header className="sticky top-0 z-20 bg-[#fdf6e3]/90 backdrop-blur border-b border-emerald-900/10">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
-          <button onClick={onBack} className="p-2 rounded-xl hover:bg-emerald-900/10" title="Alle trær">
+          <button onClick={onBack} className="p-2 rounded-xl hover:bg-emerald-900/10" title="All trees">
             <ArrowLeft size={20} />
           </button>
           <h1 className="display-font text-2xl flex-1 truncate">{tree.name}</h1>
-          <button onClick={copyCode} title="Kopier koden"
+          <button onClick={copyCode} title="Copy the code"
             className="px-3 py-2 rounded-xl bg-white/70 border border-emerald-900/10 font-mono text-sm flex items-center gap-2">
             {tree.share_code} {copied ? <Check size={14} /> : <Copy size={14} />}
           </button>
-          <button onClick={share} className="p-2 rounded-xl hover:bg-emerald-900/10" title="Del treet">
+          <button onClick={share} className="p-2 rounded-xl hover:bg-emerald-900/10" title="Share the tree">
             <Share2 size={20} />
           </button>
         </div>
         <nav className="max-w-6xl mx-auto px-4 pb-2 flex gap-1">
-          <ViewTab icon={Network} active={view === 'tree'} onClick={() => setView('tree')}>Tre</ViewTab>
-          <ViewTab icon={List} active={view === 'list'} onClick={() => setView('list')}>Liste</ViewTab>
-          <ViewTab icon={Users} active={view === 'members'} onClick={() => setView('members')}>Bidragsytere</ViewTab>
+          <ViewTab icon={Network} active={view === 'tree'} onClick={() => setView('tree')}>Tree</ViewTab>
+          <ViewTab icon={List} active={view === 'list'} onClick={() => setView('list')}>List</ViewTab>
+          <ViewTab icon={Users} active={view === 'members'} onClick={() => setView('members')}>Contributors</ViewTab>
         </nav>
       </header>
 
       {/* Innholdet */}
       <main className="flex-1">
-        {loading && <p className="p-8 text-center text-emerald-900/50">Laster...</p>}
+        {loading && <p className="p-8 text-center text-emerald-900/50">Loading...</p>}
         {loadError && (
           <p className="p-4 text-center text-sm text-red-700">
-            Klarte ikke å hente treet: {loadError}{' '}
-            <button onClick={reload} className="underline font-semibold">Prøv igjen</button>
+            Could not load the tree: {loadError}{' '}
+            <button onClick={reload} className="underline font-semibold">Try again</button>
           </p>
         )}
         {!loading && !loadError && persons.length === 0 && view !== 'members' && (
           <div className="max-w-md mx-auto text-center p-10 slide-up">
             <div className="text-5xl mb-3">🌱</div>
-            <p className="mb-6 text-emerald-900/70">Treet er tomt. Start med deg selv, og bygg videre derfra!</p>
-            <button className="knapp-hoved" onClick={() => setEditing({})}>Legg til første person</button>
+            <p className="mb-6 text-emerald-900/70">The tree is empty. Start with yourself and build from there!</p>
+            <button className="knapp-hoved" onClick={() => setEditing({})}>Add the first person</button>
           </div>
         )}
         {!loading && persons.length > 0 && view === 'tree' && (
@@ -128,7 +128,7 @@ export default function TreePage({ user, tree, onBack, onTreeChange }) {
 
       {/* Pluss-knappen nede i hjørnet */}
       {persons.length > 0 && view !== 'members' && (
-        <button onClick={() => setEditing({})} title="Legg til person"
+        <button onClick={() => setEditing({})} title="Add person"
           className="fixed bottom-6 right-6 z-20 w-14 h-14 rounded-full bg-emerald-900 text-amber-50 shadow-xl flex items-center justify-center active:scale-90 transition">
           <Plus size={28} />
         </button>
@@ -151,9 +151,9 @@ export default function TreePage({ user, tree, onBack, onTreeChange }) {
           persons={persons}
           onClose={() => setEditing(null)}
           onSaved={(saved) => {
-            // Kom du fra "+ Forelder", "+ Partner" eller "+ Barn", går du tilbake til personen
-            // du startet hos. Ellers blir neste "+ Forelder" fort lagt på feil person.
-            const cameFrom = !editing.id && (editing._parentOf?.id || editing.spouse_id || editing.parent1_id);
+            // Kom du fra "+ Parent", "+ Partner", "+ Child" eller "+ Sibling", går du tilbake til personen
+            // du startet hos. Ellers blir neste "+ Parent" fort lagt på feil person.
+            const cameFrom = !editing.id && (editing._parentOf?.id || editing._siblingOf?.id || editing.spouse_id || editing.parent1_id);
             setEditing(null);
             setSelectedId(cameFrom || saved?.id || null);
             reload();

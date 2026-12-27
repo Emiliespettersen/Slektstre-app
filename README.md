@@ -62,15 +62,17 @@ Vercel legger ut den nye versjonen av seg selv etter et minutt.
 
 ## Slik bruker du den
 
-- **Lag konto / logg inn** med e-post og passord.
+- **Lag konto / logg inn** med e-post og passord. Er **Confirm email** på i Supabase, får man beskjed
+  om å åpne e-posten og trykke på lenken før man kan logge inn.
 - **Lag et tre**. Det får en kode på 6 tegn, f.eks. `K7MPQ2`.
 - **Del koden** (eller del-knappen øverst, som lager en lenke med `?kode=...`).
   Familien lager konto, skriver inn koden, og kan legge til og endre personer.
-- Trykk på en person for å se detaljer, og bruk **+ Forelder**, **+ Ektefelle**
-  og **+ Barn** for å bygge treet videre.
-- **Skilt**: trykk **Rediger** på en av de to og velg **Skilt** under Forhold. Da blir
+- Trykk på en person for å se detaljer, og bruk **+ Parent**, **+ Partner**,
+  **+ Child** og **+ Sibling** for å bygge treet videre. Søsken kobles sammen gjennom felles
+  foreldre, så har personen ingen foreldre ennå, blir du bedt om å fylle inn minst én.
+- **Skilt**: trykk **Edit** på en av de to og velg **Divorced** under Relationship. Da blir
   partnerfeltet ledig for en ny partner. Tidligere ektefeller kan også legges til under
-  **Skilt fra**. I treet får skilte en grå strek med to skråstreker (//).
+  **Divorced from**. I treet får skilte en grå strek med to skråstreker (//).
 - Endringer fra andre dukker opp med en gang (sanntid).
 
 ## Hvor ligger hva?

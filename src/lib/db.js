@@ -8,15 +8,18 @@ const check = ({ data, error }) => {
   return data;
 };
 
-// Gjør de vanligste databasefeilene om til noe forståelig på norsk
+// Gjør de vanligste databasefeilene om til noe forståelig på engelsk (språket i appen)
 const friendlyError = (msg) => {
   const missingColumn = msg.match(/Could not find the '(\w+)' column/);
   if (missingColumn) {
-    return `Databasen mangler kolonnen "${missingColumn[1]}". Kjør den nyeste supabase/schema.sql i Supabase (SQL Editor) og prøv igjen.`;
+    return `The database is missing the column "${missingColumn[1]}". Run the latest supabase/schema.sql in Supabase (SQL Editor) and try again.`;
   }
   if (msg.includes('permission denied')) {
-    return 'Du har ikke tilgang til dette. Sjekk at supabase/schema.sql er kjørt i Supabase.';
+    return "You don't have access to this. Check that supabase/schema.sql has been run in Supabase.";
   }
+  // Disse to kommer på norsk fra funksjonene i schema.sql
+  if (msg.includes('Fant ikke noe tre med den koden')) return 'No tree found with that code.';
+  if (msg.includes('Du må være logget inn')) return 'You need to be logged in.';
   return msg;
 };
 
@@ -109,11 +112,21 @@ export const subscribeToTree = (treeId, onChange) => {
   return () => supabase.removeChannel(channel);
 };
 
-// Kobler en forelder til et barn som allerede finnes (brukes av "+ Forelder").
+// Gir en person uten foreldre de samme foreldrene som et nytt søsken (brukes av "+ Sibling").
+export const setMissingParents = async ({ id }, { parent1_id, parent2_id }) => {
+  // Oppdaterer bare hvis begge feltene fortsatt er tomme, så vi aldri overskriver noe andre har lagt inn
+  const updated = check(await supabase.from('persons').update({ parent1_id, parent2_id })
+    .eq('id', id).is('parent1_id', null).is('parent2_id', null).select('id'));
+  if (updated.length === 0) {
+    throw new Error('This person was just given parents. Close the form and press “+ Sibling” again.');
+  }
+};
+
+// Kobler en forelder til et barn som allerede finnes (brukes av "+ Parent").
 export const addParentTo = async ({ id }, parentId) => {
   // Hent barnet på nytt, i tilfelle noen andre nettopp har lagt til en forelder
   const child = check(await supabase.from('persons').select('id, parent1_id, parent2_id').eq('id', id).single());
   const slot = !child.parent1_id ? 'parent1_id' : !child.parent2_id ? 'parent2_id' : null;
-  if (!slot) throw new Error('Personen har allerede to foreldre');
+  if (!slot) throw new Error('This person already has two parents');
   check(await supabase.from('persons').update({ [slot]: parentId }).eq('id', child.id));
 };

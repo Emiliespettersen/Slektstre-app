@@ -43,7 +43,7 @@ export default function App() {
       style={{ background: 'linear-gradient(160deg, #fdf6e3 0%, #e7efd9 55%, #c9dfc0 100%)' }}
     >
       {session === undefined && (
-        <div className="min-h-screen flex items-center justify-center text-emerald-900/50">Laster...</div>
+        <div className="min-h-screen flex items-center justify-center text-emerald-900/50">Loading...</div>
       )}
       {session === null && <Login />}
       {session && !tree && <TreePicker user={session.user} onOpen={openTree} />}
